@@ -1,19 +1,19 @@
 package net.flopzey.bot.commands.categories.moderation;
 
+import net.dv8tion.jda.api.interactions.IntegrationType;
+import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.Permission;
-import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.interactions.commands.DefaultMemberPermissions;
+import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
-import net.dv8tion.jda.api.interactions.commands.SlashCommandInteraction;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 import net.flopzey.bot.commands.BaseCommand;
 import net.flopzey.bot.commands.Command;
 import net.flopzey.bot.utils.MessageUtils;
-
-import java.util.List;
 
 @Command(
         alias = "clear",
@@ -29,7 +29,8 @@ public class ClearCommand extends BaseCommand {
 
         logger.debug("Initialize command " + getInfo().alias());
         return Commands.slash(getInfo().alias(),getInfo().description())
-                .setGuildOnly(true)
+                .setContexts(InteractionContextType.GUILD)
+                .setIntegrationTypes(IntegrationType.GUILD_INSTALL)
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.ADMINISTRATOR))
                 .addOption(OptionType.INTEGER, getInfo().parameter(), getInfo().parameterDescriptions(),true);
     }
@@ -42,33 +43,40 @@ public class ClearCommand extends BaseCommand {
 
         logger.info("Command called " + getInfo().alias());
 
-        //Enables "Bot is thinking..."
-        //ephemeral = true | Only visible to command author
-        event.deferReply(true).queue();
+        OptionMapping option = event.getOption(getInfo().parameter());
+        long count = option == null ? 0 : option.getAsLong();
 
-        SlashCommandInteraction interaction = event.getInteraction();
-        int count = interaction.getOption(getInfo().parameter()).getAsInt();
-
-        if (count >= 2 && count < 100){
-
-            List<Message> messageHistory = event.getMessageChannel().getHistory().retrievePast(count).complete();
-            event.getChannel().asTextChannel().deleteMessages(messageHistory).queue();
-
-            event.getHook().editOriginalEmbeds(MessageUtils.getSuccessMessage("Deleted messages: " + count)).queue();
-
-        } else {
-
-            event.getHook().editOriginalEmbeds(MessageUtils.getWarnMessage("The value must be between 2 and 99!")).queue();
-
+        if (count < 2 || count > 99) {
+            event.replyEmbeds(MessageUtils.getWarnMessage("The value must be between 2 and 99!"))
+                    .setEphemeral(true).queue();
+            return;
         }
 
-        //Deletes message after 4 seconds.
-//        new Timer().schedule(new TimerTask() {
-//            @Override
-//            public void run() {
-//                event.getHook().deleteOriginal().queue();
-//            }
-//        }, 4000);
+        if (!(event.getChannel() instanceof TextChannel)) {
+            event.replyEmbeds(MessageUtils.getWarnMessage("This command requires a server text channel."))
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        TextChannel channel = event.getChannel().asTextChannel();
+        if (!channel.getGuild().getSelfMember().hasPermission(channel, Permission.MESSAGE_HISTORY, Permission.MESSAGE_MANAGE)) {
+            event.replyEmbeds(MessageUtils.getWarnMessage("The bot needs permission to read and manage messages in this channel."))
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        event.deferReply(true).queue(hook ->
+            channel.getHistory().retrievePast((int) count).queue(messages -> {
+                if (messages.size() < 2) {
+                    hook.editOriginalEmbeds(MessageUtils.getWarnMessage("Fewer than two messages are available.")).queue();
+                    return;
+                }
+                channel.deleteMessages(messages).queue(
+                        unused -> hook.editOriginalEmbeds(MessageUtils.getSuccessMessage("Deleted messages: " + messages.size())).queue(),
+                        error -> hook.editOriginalEmbeds(MessageUtils.getWarnMessage("Messages could not be deleted.")).queue()
+                );
+            }, error -> hook.editOriginalEmbeds(MessageUtils.getWarnMessage("Message history could not be read.")).queue())
+        );
     }
 
 }

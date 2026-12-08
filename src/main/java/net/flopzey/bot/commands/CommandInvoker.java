@@ -16,7 +16,10 @@ public class CommandInvoker {
         if (commandMap.containsKey(command)) {
 
             BaseCommand cmd = commandMap.get(command);
-            boolean isAllowed = cmd.preExecute(container.getEvent());
+            // Legacy message commands are not an entry point for privileged commands.
+            Command.Category category = cmd.getInfo().category();
+            boolean isAllowed = (category == Command.Category.FUN || category == Command.Category.GENERAL)
+                    && cmd.preExecute(container.getEvent());
 
             if (isAllowed) {
                 cmd.execute(container.getArgs(), container.getEvent());
@@ -31,7 +34,8 @@ public class CommandInvoker {
         if (commandMap.containsKey(event.getName())) {
 
             BaseCommand cmd = commandMap.get(event.getName());
-            boolean isAllowed = cmd.preExecute(event);
+            boolean isAllowed = CommandAccess.allows(cmd.getInfo().category(), event.getMember())
+                    && cmd.preExecute(event);
 
             if (isAllowed) {
                 cmd.execute(event);

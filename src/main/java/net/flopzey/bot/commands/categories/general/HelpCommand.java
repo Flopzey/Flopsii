@@ -1,12 +1,12 @@
 package net.flopzey.bot.commands.categories.general;
 
 import net.dv8tion.jda.api.EmbedBuilder;
-import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.flopzey.bot.commands.BaseCommand;
 import net.flopzey.bot.commands.Command;
+import net.flopzey.bot.commands.CommandAccess;
 import net.flopzey.bot.commands.CommandRegistry;
 import net.flopzey.bot.core.BotConfig;
 import net.flopzey.bot.utils.Colors;
@@ -70,9 +70,15 @@ public class HelpCommand extends BaseCommand {
                         + "\nUse `/` to execute commands.")
                         .addField("⚙️ Category: General",buildCommandOverview(commandsGeneral),false)
                         .addField("🎉 Category: Fun",buildCommandOverview(commandsFun),false);
-        if(event.getMember().hasPermission(Permission.ADMINISTRATOR)){builder.addField("🚔 Category: Moderation", buildCommandOverview(commandsModeration),false);}
-        if(event.getMember().hasPermission(Permission.ADMINISTRATOR)){builder.addField("👨🏻‍💻 Category: Admin", buildCommandOverview(commandsAdmin),false);} //todo - Other form of verification
-        if(BotConfig.getDevID().equals(event.getMember().getId())){builder.addField("🕵️‍♂️ Category: Hidden", buildCommandOverview(commandsHidden),false);}
+        if (CommandAccess.allows(Command.Category.MODERATION, event.getMember())) {
+            builder.addField("🚔 Category: Moderation", buildCommandOverview(commandsModeration),false);
+        }
+        if (CommandAccess.allows(Command.Category.ADMIN, event.getMember())) {
+            builder.addField("👨🏻‍💻 Category: Admin", buildCommandOverview(commandsAdmin),false);
+        }
+        if (CommandAccess.allows(Command.Category.HIDDEN, event.getMember())) {
+            builder.addField("🕵️‍♂️ Category: Hidden", buildCommandOverview(commandsHidden),false);
+        }
 
         return builder.build();
     }

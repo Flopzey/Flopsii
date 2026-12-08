@@ -1,5 +1,7 @@
 package net.flopzey.bot.commands.categories.admin.hidden;
 
+import net.dv8tion.jda.api.interactions.IntegrationType;
+import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
@@ -9,7 +11,6 @@ import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 import net.flopzey.bot.commands.BaseCommand;
 import net.flopzey.bot.commands.Command;
-import net.flopzey.bot.core.BotConfig;
 import net.flopzey.bot.utils.Colors;
 
 import java.util.Timer;
@@ -25,16 +26,12 @@ public class ShutdownCommand extends BaseCommand {
     private static final String SHUTDOWN_MESSAGE = "Bot will shut down...";
 
     @Override
-    public boolean preExecute(SlashCommandInteractionEvent event) {
-        return BotConfig.getDevID().equals(event.getMember().getId());
-    }
-
-    @Override
     public SlashCommandData initCommand() {
 
         logger.debug("Initialize command " + getInfo().alias());
         return Commands.slash(getInfo().alias(),getInfo().description())
-                .setGuildOnly(true)
+                .setContexts(InteractionContextType.GUILD)
+                .setIntegrationTypes(IntegrationType.GUILD_INSTALL)
                 .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.ADMINISTRATOR));
     }
 

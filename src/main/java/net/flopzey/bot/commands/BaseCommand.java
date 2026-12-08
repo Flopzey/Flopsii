@@ -1,5 +1,7 @@
 package net.flopzey.bot.commands;
 
+import net.dv8tion.jda.api.interactions.IntegrationType;
+import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
@@ -25,7 +27,8 @@ public abstract class BaseCommand {
 
         logger.debug("Initialize command " + commandInfo.alias());
         return Commands.slash(commandInfo.alias(),commandInfo.description())
-                .setGuildOnly(true);
+                .setContexts(InteractionContextType.GUILD)
+                .setIntegrationTypes(IntegrationType.GUILD_INSTALL);
     }
 
     @Deprecated

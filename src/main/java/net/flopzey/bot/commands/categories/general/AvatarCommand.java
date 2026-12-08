@@ -1,5 +1,7 @@
 package net.flopzey.bot.commands.categories.general;
 
+import net.dv8tion.jda.api.interactions.IntegrationType;
+import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.Activity;
 import net.dv8tion.jda.api.entities.Member;
@@ -34,7 +36,8 @@ public class AvatarCommand extends BaseCommand {
 
         logger.debug("Initialize command " + getInfo().alias());
         return Commands.slash(getInfo().alias(),getInfo().description())
-                .setGuildOnly(true)
+                .setContexts(InteractionContextType.GUILD)
+                .setIntegrationTypes(IntegrationType.GUILD_INSTALL)
                 .addOption(OptionType.USER, getInfo().parameter(), getInfo().parameterDescriptions(),true);
     }
 
